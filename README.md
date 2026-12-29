@@ -1,38 +1,49 @@
 # Hulusi-Synthesizer
 
-这个仓库现在分为两层：
+这个仓库分为三个部分：
 
-1. **算法核心（MATLAB）**：以后只需要人工修改这里的 `.m` 文件。
-2. **插件工程（C++ / JUCE）**：基于 MATLAB 提炼出的参数与模型，构建可在 REAPER 运行的 VST3。
+1. **MATLAB（分析与原型）**：分析葫芦丝录音，提取谐波参数，并快速验证音色。
+2. **C++ 核心（合成引擎）**：单个头文件 `HulusiEngine.h`，只依赖 C++17 标准库，不依赖 JUCE，可以直接用于游戏或其他程序。
+3. **VST 界面（JUCE）**：在 C++ 核心外包一层插件外壳和界面，构建可在 REAPER 运行的 VST3。
+
+```
+录音 (.wav) → MATLAB 分析 → 谐波参数 → C++ 核心 → VST 界面 (JUCE) / 游戏等其他程序
+```
 
 ---
 
 ## 目录结构
 
+**1. MATLAB**
+- `hulusiRec01.wav`–`hulusiRec10.wav`：10 个音高的葫芦丝录音
 - `algorithm-core/matlab/`
-  - `harmAnalysis.m`
-  - `readAllAnalysisAll.m`
-  - `playYueguang.m`
-  - `HulusiVSTPlugin.m`（MATLAB 原型插件，便于快速试听和算法验证）
-- `vst-juce/`
-  - `CMakeLists.txt`
-  - `include/HulusiEngine.h`（从 MATLAB 模型迁移到 C++ 的核心合成逻辑）
-  - `src/PluginProcessor.*`
-  - `src/PluginEditor.*`
+  - `harmAnalysis.m`：分析单个录音的基频和谐波
+  - `readAllAnalysisAll.m`：批量分析全部录音
+  - `playYueguang.m`：用合成音色演奏示例旋律
+  - `HulusiVSTPlugin.m`：MATLAB 原型插件，便于快速试听和算法验证
+
+**2. C++ 核心**
+- `vst-juce/include/HulusiEngine.h`：从 MATLAB 模型迁移到 C++ 的合成逻辑
+
+**3. VST 界面（JUCE）**
+- `vst-juce/CMakeLists.txt`：插件构建配置
+- `vst-juce/src/PluginProcessor.*`：处理 MIDI 和音频，调用 C++ 核心
+- `vst-juce/src/PluginEditor.*`：插件界面
+- `tools/package_vst.sh`：打包脚本
 
 ---
 
 ## 工作流（推荐）
 
-### 第 1 步：在 MATLAB 算法核心中迭代
-只在 `algorithm-core/matlab/` 修改算法。
+### 第 1 步：在 MATLAB 中分析和迭代
+在 `algorithm-core/matlab/` 中分析录音、调整算法。
 
 可以继续使用：
 - `harmAnalysis.m` 做录音分析
 - `playYueguang.m` 做音色验证
 - `HulusiVSTPlugin.m` 用 `audioTestBench` 快速试听
 
-### 第 2 步：把稳定参数迁移到 JUCE
+### 第 2 步：把稳定参数迁移到 C++ 核心
 当前 `vst-juce/include/HulusiEngine.h` 已内置：
 - 10 组音高谐波表
 - log2 频率轴插值（扩展到完整 MIDI 音域）
@@ -40,7 +51,20 @@
 
 当更新 MATLAB 参数后，把对应数值同步到 `HulusiEngine.h` 即可。
 
-### 第 3 步：构建 VST3（可用于 REAPER）
+如果只需要合成引擎（例如用于游戏），到这一步就够了，不需要 JUCE：
+
+```cpp
+#include "HulusiEngine.h"
+
+HulusiEngine engine;
+engine.prepare(44100);                        // 采样率
+engine.setParams(0.6f, 0.12f, 0.003f, 5.0f);  // 音量、气声、颤音深度、颤音速度 (Hz)
+engine.noteOn(69, 100);                       // MIDI 音高 A4，力度 100
+float sample = engine.renderSample();         // 每个采样调用一次
+engine.noteOff(69);
+```
+
+### 第 3 步：构建 VST 界面（VST3，可用于 REAPER）
 
 ```bash
 cd vst-juce
@@ -97,7 +121,7 @@ JUCE_SOURCE_DIR=/path/to/JUCE bash tools/package_vst.sh
 
 ## 说明
 
-- 当前 JUCE 工程使用 CMake + FetchContent 拉取 JUCE（首次构建需要网络）。
+- VST 界面部分使用 CMake + FetchContent 拉取 JUCE（首次构建需要网络）。
 - 当前版本是**单声部**原型，后续可扩展：ADSR、Legato、Portamento、多音复音、滤波器与动态响应。
 
 ---
