@@ -23,7 +23,7 @@
   - `HulusiVSTPlugin.m`：MATLAB 原型插件，便于快速试听和算法验证
 
 **2. C++ 核心**
-- `vst-juce/include/HulusiEngine.h`：从 MATLAB 模型迁移到 C++ 的合成逻辑
+- `cpp-core/HulusiEngine.h`：从 MATLAB 模型迁移到 C++ 的合成逻辑
 
 **3. VST 界面（JUCE）**
 - `vst-juce/CMakeLists.txt`：插件构建配置
@@ -40,11 +40,16 @@
 
 可以继续使用：
 - `harmAnalysis.m` 做录音分析
+- `readAllAnalysisAll.m` 批量分析录音。它从当前目录读取 `.wav`，请在仓库根目录下运行：
+  ```matlab
+  addpath('algorithm-core/matlab')
+  readAllAnalysisAll
+  ```
 - `playYueguang.m` 做音色验证
 - `HulusiVSTPlugin.m` 用 `audioTestBench` 快速试听
 
 ### 第 2 步：把稳定参数迁移到 C++ 核心
-当前 `vst-juce/include/HulusiEngine.h` 已内置：
+当前 `cpp-core/HulusiEngine.h` 已内置：
 - 10 组音高谐波表
 - log2 频率轴插值（扩展到完整 MIDI 音域）
 - 包络 / 呼吸噪声 / 颤音

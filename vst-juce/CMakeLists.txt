@@ -38,7 +38,7 @@ target_sources(HulusiVST
         src/PluginEditor.cpp
 )
 
-target_include_directories(HulusiVST PRIVATE include)
+target_include_directories(HulusiVST PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../cpp-core")
 
 target_compile_definitions(HulusiVST
     PUBLIC

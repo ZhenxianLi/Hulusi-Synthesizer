@@ -10,6 +10,11 @@ public:
     void prepare(double sampleRate)
     {
         fs = sampleRate;
+        if (fs > 0.0)
+        {
+            attackStep = static_cast<float>(1.0 / (attackSeconds * fs));
+            releaseStep = static_cast<float>(1.0 / (releaseSeconds * fs));
+        }
         phase.fill(0.0f);
         env = 0.0f;
         vibPhase = 0.0f;
@@ -26,6 +31,8 @@ public:
     void noteOn(int midiNoteIn, int velocityIn)
     {
         midiNote = midiNoteIn;
+        f0 = midiToFrequency(midiNote);
+        harm = interpolatedHarmonics(f0);
         velocity = std::clamp(velocityIn, 1, 127);
         gate = true;
     }
@@ -41,10 +48,7 @@ public:
         if (fs <= 0.0)
             return 0.0f;
 
-        env = gate ? std::min(1.0f, env + 0.0025f) : std::max(0.0f, env - 0.0020f);
-
-        const auto f0 = midiToFrequency(midiNote);
-        const auto harm = interpolatedHarmonics(f0);
+        env = gate ? std::min(1.0f, env + attackStep) : std::max(0.0f, env - releaseStep);
 
         vibPhase = wrapPhase(vibPhase + static_cast<float>(twoPi * vibRate / fs));
         const float vib = 1.0f + vibDepth * std::sin(vibPhase);
@@ -67,6 +71,10 @@ public:
 
 private:
     static constexpr double twoPi = 6.283185307179586;
+
+    // Envelope times, independent of the sample rate.
+    static constexpr double attackSeconds = 400.0 / 44100.0;   // about 9 ms
+    static constexpr double releaseSeconds = 500.0 / 44100.0;  // about 11 ms
 
     // Keep phases within one cycle: a float that grows forever loses precision,
     // which detunes and eventually silences the oscillators.
@@ -165,6 +173,13 @@ private:
     int midiNote = 69;
     int velocity = 64;
     bool gate = false;
+
+    // Updated on noteOn, so the harmonic table is not interpolated per sample.
+    double f0 = 440.0;
+    std::array<float, 20> harm {};
+
+    float attackStep = 0.0025f;
+    float releaseStep = 0.0020f;
 
     float env = 0.0f;
     float vibPhase = 0.0f;
