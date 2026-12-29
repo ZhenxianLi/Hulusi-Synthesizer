@@ -23,13 +23,6 @@ void HulusiVSTAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 {
     juce::ScopedNoDenormals noDenormals;
 
-    for (const auto meta : midi)
-    {
-        const auto msg = meta.getMessage();
-        if (msg.isNoteOn()) engine.noteOn(msg.getNoteNumber(), msg.getVelocity());
-        if (msg.isNoteOff()) engine.noteOff(msg.getNoteNumber());
-    }
-
     engine.setParams(
         *apvts.getRawParameterValue("gain"),
         *apvts.getRawParameterValue("breath"),
@@ -39,12 +32,28 @@ void HulusiVSTAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         buffer.clear(ch, 0, buffer.getNumSamples());
 
-    for (int s = 0; s < buffer.getNumSamples(); ++s)
+    int position = 0;
+    const auto renderUntil = [&](int end)
     {
-        const float y = engine.renderSample();
-        for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
-            buffer.setSample(ch, s, y);
+        for (; position < end; ++position)
+        {
+            const float y = engine.renderSample();
+            for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+                buffer.setSample(ch, position, y);
+        }
+    };
+
+    // Render up to each MIDI event so notes start and stop at their exact sample.
+    for (const auto meta : midi)
+    {
+        renderUntil(juce::jmin(meta.samplePosition, buffer.getNumSamples()));
+
+        const auto msg = meta.getMessage();
+        if (msg.isNoteOn()) engine.noteOn(msg.getNoteNumber(), msg.getVelocity());
+        if (msg.isNoteOff()) engine.noteOff(msg.getNoteNumber());
     }
+
+    renderUntil(buffer.getNumSamples());
 }
 
 juce::AudioProcessorEditor* HulusiVSTAudioProcessor::createEditor()
