@@ -11,10 +11,11 @@ if [[ -n "${JUCE_SOURCE_DIR:-}" ]]; then
   EXTRA_CMAKE_ARGS+=("-DJUCE_SOURCE_DIR=$JUCE_SOURCE_DIR")
 fi
 
-cmake -S "$PROJECT_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release "${EXTRA_CMAKE_ARGS[@]}"
+cmake -S "$PROJECT_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release ${EXTRA_CMAKE_ARGS[@]+"${EXTRA_CMAKE_ARGS[@]}"}
 cmake --build "$BUILD_DIR" --config Release
 
-VST_PATH="$(find "$BUILD_DIR" -type f -name 'HulusiVST.vst3' | head -n 1 || true)"
+# .vst3 可能是文件，也可能是 bundle 目录，两种都要能找到
+VST_PATH="$(find "$BUILD_DIR" -path '*/VST3/HulusiVST.vst3' | head -n 1 || true)"
 if [[ -z "$VST_PATH" ]]; then
   echo "[ERROR] HulusiVST.vst3 not found after build."
   exit 1
