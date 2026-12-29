@@ -1,5 +1,9 @@
 # Hulusi-Synthesizer
 
+[中文](#chinese) | [English](#english)
+
+<a id="chinese"></a>
+
 这个仓库分为三个部分：
 
 1. **MATLAB（分析与原型）**：分析葫芦丝录音，提取谐波参数，并快速验证音色。
@@ -128,6 +132,141 @@ JUCE_SOURCE_DIR=/path/to/JUCE bash tools/package_vst.sh
 
 - VST 界面部分使用 CMake + FetchContent 拉取 JUCE（首次构建需要网络）。
 - 当前版本是**单声部**原型，后续可扩展：ADSR、Legato、Portamento、多音复音、滤波器与动态响应。
+
+---
+
+<a id="english"></a>
+
+# Hulusi-Synthesizer (English)
+
+This repository has three parts:
+
+1. **MATLAB (analysis and prototyping)**: analyses hulusi recordings, extracts harmonic parameters, and lets you check the timbre quickly.
+2. **C++ core (synthesis engine)**: a single header, `HulusiEngine.h`. It needs only the C++17 standard library, not JUCE, so you can use it directly in games or other programs.
+3. **VST interface (JUCE)**: wraps the C++ core in a plugin with a user interface, and builds a VST3 that runs in REAPER.
+
+```
+Recordings (.wav) → MATLAB analysis → harmonic parameters → C++ core → VST interface (JUCE) / games and other programs
+```
+
+---
+
+## Directory structure
+
+**1. MATLAB**
+- `hulusiRec01.wav`–`hulusiRec10.wav`: hulusi recordings at 10 pitches
+- `algorithm-core/matlab/`
+  - `harmAnalysis.m`: finds the fundamental and harmonics of one recording
+  - `readAllAnalysisAll.m`: analyses all the recordings
+  - `playYueguang.m`: plays an example melody with the synthesized timbre
+  - `HulusiVSTPlugin.m`: MATLAB prototype plugin for quick listening and algorithm checks
+
+**2. C++ core**
+- `cpp-core/HulusiEngine.h`: the synthesis logic, ported from the MATLAB model to C++
+
+**3. VST interface (JUCE)**
+- `vst-juce/CMakeLists.txt`: plugin build configuration
+- `vst-juce/src/PluginProcessor.*`: handles MIDI and audio, and calls the C++ core
+- `vst-juce/src/PluginEditor.*`: plugin user interface
+- `tools/package_vst.sh`: packaging script
+
+---
+
+## Recommended workflow
+
+### Step 1: Analyse and iterate in MATLAB
+Analyse recordings and adjust the algorithm in `algorithm-core/matlab/`.
+
+You can use:
+- `harmAnalysis.m` to analyse a recording
+- `readAllAnalysisAll.m` to analyse all recordings. It reads the `.wav` files from the current folder, so run it from the repository root:
+  ```matlab
+  addpath('algorithm-core/matlab')
+  readAllAnalysisAll
+  ```
+- `playYueguang.m` to check the timbre
+- `HulusiVSTPlugin.m` with `audioTestBench` for quick listening
+
+### Step 2: Move stable parameters to the C++ core
+`cpp-core/HulusiEngine.h` currently includes:
+- Harmonic tables for 10 pitches
+- Interpolation on a log2 frequency axis (extends to the full MIDI range)
+- Envelope / breath noise / vibrato
+
+After updating the MATLAB parameters, copy the new values into `HulusiEngine.h`.
+
+If you only need the synthesis engine (for a game, for example), you can stop here. JUCE is not required:
+
+```cpp
+#include "HulusiEngine.h"
+
+HulusiEngine engine;
+engine.prepare(44100);                        // sample rate
+engine.setParams(0.6f, 0.12f, 0.003f, 5.0f);  // gain, breath, vibrato depth, vibrato rate (Hz)
+engine.noteOn(69, 100);                       // MIDI note A4, velocity 100
+float sample = engine.renderSample();         // call once per sample
+engine.noteOff(69);
+```
+
+### Step 3: Build the VST interface (VST3, for REAPER)
+
+```bash
+cd vst-juce
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+```
+
+If your environment cannot access GitHub, download the JUCE source first and build like this:
+
+```bash
+cd vst-juce
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DJUCE_SOURCE_DIR=/path/to/JUCE
+cmake --build build --config Release
+```
+
+The build output is usually at a path like:
+- `vst-juce/build/HulusiVST_artefacts/Release/VST3/HulusiVST.vst3`
+
+### Step 4: Load it in REAPER
+Copy the `.vst3` to the system VST3 folder:
+- Windows: `C:\Program Files\Common Files\VST3`
+- macOS: `/Library/Audio/Plug-Ins/VST3`
+- Linux: `~/.vst3` or `/usr/lib/vst3`
+
+Then in REAPER:
+1. Preferences -> Plug-ins -> VST
+2. Re-scan
+3. Create a new track and insert `HulusiVST`
+
+---
+
+## Packaging and release
+
+The repository includes a basic packaging script:
+
+```bash
+bash tools/package_vst.sh
+```
+
+It also supports an offline copy of JUCE:
+
+```bash
+JUCE_SOURCE_DIR=/path/to/JUCE bash tools/package_vst.sh
+```
+
+The script:
+1. Configures and builds a Release version
+2. Finds `HulusiVST.vst3`
+3. Packages it as `dist/hulusi-vst3-<platform>.zip`
+
+You can share the zip for internal testing or attach it to a GitHub Release.
+
+---
+
+## Notes
+
+- The VST interface uses CMake + FetchContent to download JUCE (the first build needs an internet connection).
+- The current version is a **monophonic** prototype. Possible extensions: ADSR, legato, portamento, polyphony, filters, and dynamic response.
 
 ---
 
