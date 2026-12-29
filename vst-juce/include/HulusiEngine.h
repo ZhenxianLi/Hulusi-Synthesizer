@@ -46,14 +46,14 @@ public:
         const auto f0 = midiToFrequency(midiNote);
         const auto harm = interpolatedHarmonics(f0);
 
-        vibPhase += static_cast<float>(2.0 * M_PI * vibRate / fs);
+        vibPhase = wrapPhase(vibPhase + static_cast<float>(twoPi * vibRate / fs));
         const float vib = 1.0f + vibDepth * std::sin(vibPhase);
 
         float sample = 0.0f;
         for (size_t k = 0; k < phase.size(); ++k)
         {
             const float fk = static_cast<float>(f0 * (k + 1) * vib);
-            phase[k] += static_cast<float>(2.0 * M_PI * fk / fs);
+            phase[k] = wrapPhase(phase[k] + static_cast<float>(twoPi * fk / fs));
             sample += harm[k] * std::sin(phase[k]);
         }
 
@@ -66,6 +66,16 @@ public:
     }
 
 private:
+    static constexpr double twoPi = 6.283185307179586;
+
+    // Keep phases within one cycle: a float that grows forever loses precision,
+    // which detunes and eventually silences the oscillators.
+    static float wrapPhase(float p)
+    {
+        constexpr float cycle = static_cast<float>(twoPi);
+        return p >= cycle ? std::fmod(p, cycle) : p;
+    }
+
     static constexpr std::array<double, 10> noteFreqTable {
         329.6276,391.9954,440.0000,493.8833,523.2511,587.3295,659.2551,698.4565,783.9909,880.0000
     };

@@ -99,3 +99,19 @@ JUCE_SOURCE_DIR=/path/to/JUCE bash tools/package_vst.sh
 
 - 当前 JUCE 工程使用 CMake + FetchContent 拉取 JUCE（首次构建需要网络）。
 - 当前版本是**单声部**原型，后续可扩展：ADSR、Legato、Portamento、多音复音、滤波器与动态响应。
+
+---
+
+## 许可 / License
+
+| 内容 / Content | 许可 / License |
+|---|---|
+| 代码 / Code | [MIT](LICENSE) |
+| 音频文件 `hulusiRec01.wav`–`hulusiRec10.wav` 与谐波参数 / Audio files and harmonic parameters | [CC BY 4.0](LICENSE-CC-BY-4.0.txt) |
+
+- 直接写在源代码中的谐波参数表（如 `HulusiEngine.h`）也可随代码按 MIT 使用。
+  The harmonic tables embedded in the source code (e.g. `HulusiEngine.h`) may also be used under MIT, together with the code.
+- `playYueguang.m` 中《月光下的凤尾竹》的旋律片段版权属于原权利人，不在上述授权范围内。
+  The melody excerpt from "Bamboo Under the Moonlight" in `playYueguang.m` belongs to its original rights holders and is not covered by these licenses.
+- VST 插件依赖 [JUCE](https://github.com/juce-framework/JUCE)，JUCE 适用其自身的许可（AGPLv3 或商业许可）；`HulusiEngine.h` 不依赖 JUCE。
+  The VST plugin depends on JUCE, which has its own license (AGPLv3 or commercial). `HulusiEngine.h` does not depend on JUCE.
